@@ -1,0 +1,32 @@
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.3rem 1rem;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+  font-size: 0.7rem;
+  color: var(--fg-dim);
+}
+
+.keys {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.key {
+  display: flex;
+  gap: 0.2rem;
+}
+
+.kbd {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  .bar {
+    display: none;
+  }
+}

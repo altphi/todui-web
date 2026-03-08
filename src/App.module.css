@@ -1,0 +1,87 @@
+.layout {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.titleBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 1rem;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.titleText {
+  font-weight: 700;
+  color: var(--fg-bright);
+  font-size: 0.9rem;
+}
+
+.contextName {
+  font-size: 0.8rem;
+  color: var(--fg-dim);
+  margin-left: 0.35rem;
+  cursor: pointer;
+}
+
+.contextName:hover {
+  color: var(--accent);
+}
+
+.syncBadge {
+  font-size: 0.75rem;
+  color: var(--green);
+  margin-left: 0.5rem;
+  font-weight: 400;
+}
+
+.syncBadgeOff {
+  color: var(--fg-dim);
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+.logoutBtn {
+  background: none;
+  border: none;
+  color: var(--fg-dim);
+  font-family: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+  padding: 0.25rem 0.5rem;
+}
+
+.logoutBtn:hover {
+  color: var(--fg);
+}
+
+@media (max-width: 767px) {
+  .main[data-mobile-view="items"] > nav {
+    display: none;
+  }
+
+  .main[data-mobile-view="lists"] > :not(nav) {
+    display: none;
+  }
+
+  .titleBar {
+    padding: 0.4rem 0.75rem;
+  }
+
+  .logoutBtn {
+    font-size: 0.7rem;
+    padding: 0.2rem 0.3rem;
+  }
+
+  .syncBadge {
+    font-size: 0.65rem;
+  }
+}

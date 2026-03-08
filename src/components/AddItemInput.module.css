@@ -1,0 +1,31 @@
+.container {
+  padding: 0.5rem 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.input {
+  width: 100%;
+  font-family: inherit;
+  font-size: 0.85rem;
+  padding: 0.5rem 0.6rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  color: var(--fg);
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.input::placeholder {
+  color: var(--fg-dim);
+}
+
+.input:focus {
+  border-color: var(--accent);
+}
+
+.hint {
+  font-size: 0.7rem;
+  color: var(--fg-dim);
+  margin-top: 0.25rem;
+  padding-left: 0.1rem;
+}

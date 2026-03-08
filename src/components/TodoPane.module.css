@@ -1,0 +1,146 @@
+.pane {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.headerTitle {
+  font-size: 0.85rem;
+  color: var(--fg-bright);
+  font-weight: 600;
+}
+
+.headerActions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.headerBtn {
+  background: none;
+  border: none;
+  color: var(--fg-dim);
+  font-family: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+  padding: 0.2rem 0.4rem;
+}
+
+.headerBtn:hover {
+  color: var(--fg);
+}
+
+.items {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.empty {
+  padding: 2rem 1rem;
+  color: var(--fg-dim);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.selectionBar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4rem 1rem;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border);
+  font-size: 0.8rem;
+  color: var(--fg-dim);
+  flex-shrink: 0;
+}
+
+.selectionBarBtn {
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  padding: 0;
+}
+
+.selectionBarBtn:hover {
+  text-decoration: underline;
+}
+
+.backBtn {
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 1.1rem;
+  cursor: pointer;
+  padding: 0.2rem 0.5rem 0.2rem 0;
+  font-weight: 600;
+}
+
+.fab {
+  display: none;
+}
+
+.mobileAddOverlay {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .pane {
+    width: 100%;
+  }
+
+  .fab {
+    display: flex;
+    position: fixed;
+    bottom: 1.5rem;
+    right: 1.5rem;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    font-size: 1.8rem;
+    font-weight: 300;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    z-index: 50;
+    font-family: inherit;
+    line-height: 1;
+    padding-bottom: 0.15rem;
+  }
+
+  .fab:active {
+    transform: scale(0.93);
+  }
+
+  .mobileAddOverlay {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    align-items: flex-end;
+    z-index: 60;
+  }
+
+  .mobileAddSheet {
+    width: 100%;
+    background: var(--bg-surface);
+    border-top: 1px solid var(--border);
+    padding: 0.5rem 0;
+  }
+}

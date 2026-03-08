@@ -1,0 +1,130 @@
+.sidebar {
+  width: 220px;
+  min-width: 180px;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  flex-shrink: 0;
+  background: var(--bg);
+}
+
+.section {
+  padding: 0.5rem 0;
+}
+
+.sectionLabel {
+  padding: 0.25rem 1rem;
+  font-size: 0.7rem;
+  color: var(--fg-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+}
+
+.entry {
+  display: flex;
+  align-items: center;
+  padding: 0.35rem 1rem;
+  cursor: pointer;
+  color: var(--fg);
+  font-size: 0.85rem;
+  transition: background 0.1s;
+  gap: 0.5rem;
+}
+
+.entry:hover {
+  background: var(--bg-hover);
+}
+
+.entrySelected {
+  background: var(--bg-selected);
+  color: var(--fg-bright);
+}
+
+.entryName {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.entryBadge {
+  font-size: 0.7rem;
+  color: var(--fg-dim);
+  flex-shrink: 0;
+}
+
+.dailyIndicator {
+  font-size: 0.7rem;
+  color: var(--yellow);
+  flex-shrink: 0;
+}
+
+.tag {
+  color: var(--accent);
+}
+
+.unassigned {
+  color: var(--fg-dim);
+}
+
+.divider {
+  height: 1px;
+  background: var(--border);
+  margin: 0.25rem 1rem;
+}
+
+.newListBtn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 1rem;
+  cursor: pointer;
+  color: var(--fg-dim);
+  font-size: 0.85rem;
+  font-family: inherit;
+  background: none;
+  border: none;
+  width: 100%;
+  text-align: left;
+  transition: color 0.1s;
+}
+
+.newListBtn:hover {
+  color: var(--fg);
+}
+
+.renameInput {
+  font-family: inherit;
+  font-size: 0.85rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--accent);
+  color: var(--fg);
+  padding: 0.2rem 0.4rem;
+  outline: none;
+  width: 100%;
+}
+
+@media (max-width: 767px) {
+  .sidebar {
+    width: 100%;
+    min-width: unset;
+    border-right: none;
+  }
+
+  .entry {
+    padding: 0.6rem 1rem;
+    font-size: 0.95rem;
+  }
+
+  .sectionLabel {
+    padding: 0.4rem 1rem;
+    font-size: 0.75rem;
+  }
+
+  .newListBtn {
+    padding: 0.6rem 1rem;
+    font-size: 0.95rem;
+  }
+}
