@@ -43,6 +43,19 @@
   color: var(--fg-dim);
 }
 
+.resetLink {
+  font-size: 0.7rem;
+  color: var(--fg-dim);
+  margin-left: 0.5rem;
+  cursor: pointer;
+  opacity: 0.5;
+}
+
+.resetLink:hover {
+  color: var(--accent);
+  opacity: 1;
+}
+
 .main {
   display: flex;
   flex: 1;

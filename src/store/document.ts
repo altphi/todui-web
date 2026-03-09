@@ -39,8 +39,12 @@ const [redoStack, setRedoStack] = createSignal<Uint8Array[]>([])
 
 const changeCallbacks: Array<() => void> = []
 
-export function onDocChange(cb: () => void) {
+export function onDocChange(cb: () => void): () => void {
   changeCallbacks.push(cb)
+  return () => {
+    const idx = changeCallbacks.indexOf(cb)
+    if (idx !== -1) changeCallbacks.splice(idx, 1)
+  }
 }
 
 function bump() {
@@ -123,12 +127,17 @@ export function orderedLists(): CrdtList[] {
   )
 }
 
+function sortItems(a: CrdtItem, b: CrdtItem): number {
+  if (a.done !== b.done) return a.done ? 1 : -1
+  return a.position - b.position || a.id.localeCompare(b.id)
+}
+
 export function itemsForList(listId: string): CrdtItem[] {
   const d = getDoc()
   if (!d.items) return []
   return Object.values(d.items)
     .filter((i) => i.list_id === listId)
-    .sort((a, b) => a.position - b.position || a.id.localeCompare(b.id))
+    .sort(sortItems)
 }
 
 export function itemsForTag(tag: string): CrdtItem[] {
@@ -136,7 +145,7 @@ export function itemsForTag(tag: string): CrdtItem[] {
   if (!d.items) return []
   return Object.values(d.items)
     .filter((i) => i.tags?.includes(tag))
-    .sort((a, b) => a.position - b.position || a.id.localeCompare(b.id))
+    .sort(sortItems)
 }
 
 export function unassignedItems(): CrdtItem[] {
@@ -144,7 +153,7 @@ export function unassignedItems(): CrdtItem[] {
   if (!d.items) return []
   return Object.values(d.items)
     .filter((i) => i.list_id === null || i.list_id === undefined)
-    .sort((a, b) => a.position - b.position || a.id.localeCompare(b.id))
+    .sort(sortItems)
 }
 
 export function allTags(): string[] {

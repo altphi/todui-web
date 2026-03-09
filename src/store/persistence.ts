@@ -30,12 +30,23 @@ export async function loadFromStorage() {
   }
 }
 
+export function cancelSave() {
+  if (saveTimer) {
+    clearTimeout(saveTimer)
+    saveTimer = null
+  }
+}
+
 export function scheduleSave() {
   if (saveTimer) clearTimeout(saveTimer)
+  const ctx = contextId()
   const key = docKey()
   saveTimer = setTimeout(async () => {
-    const bytes = getDocBytes()
-    await set(key, bytes)
+    saveTimer = null
+    if (contextId() === ctx) {
+      const bytes = getDocBytes()
+      await set(key, bytes)
+    }
   }, 500)
 }
 
@@ -43,4 +54,11 @@ export async function saveNow() {
   if (saveTimer) clearTimeout(saveTimer)
   const bytes = getDocBytes()
   await set(docKey(), bytes)
+}
+
+export async function clearLocalData() {
+  cancelSave()
+  await del(docKey())
+  await del(versionKey())
+  resetDoc()
 }

@@ -1,7 +1,7 @@
 import { For, Show, createSignal, onMount, onCleanup } from 'solid-js'
 import {
   itemsForList, itemsForTag, unassignedItems, orderedLists,
-  deleteItem, toggleItem, archiveCompleted,
+  deleteItem, toggleItem, archiveCompleted, reorderItem,
   type CrdtItem,
 } from '../store/document.ts'
 import type { SidebarSelection } from './Sidebar.tsx'
@@ -116,8 +116,12 @@ export function TodoPane(props: TodoPaneProps) {
           break
         case ' ': {
           e.preventDefault()
-          const item = selectedItem()
-          if (item) toggleItem(item.id)
+          if (multiSelected().size > 0) {
+            toggleDoneSelected()
+          } else {
+            const item = selectedItem()
+            if (item) toggleItem(item.id)
+          }
           break
         }
         case 'a':
@@ -135,8 +139,12 @@ export function TodoPane(props: TodoPaneProps) {
         }
         case 'Delete': {
           e.preventDefault()
-          const item = selectedItem()
-          if (item) deleteItem(item.id)
+          if (multiSelected().size > 0) {
+            deleteSelected()
+          } else {
+            const item = selectedItem()
+            if (item) deleteItem(item.id)
+          }
           setSelectedIdx((i) => clampIdx(i))
           break
         }
@@ -150,6 +158,32 @@ export function TodoPane(props: TodoPaneProps) {
           e.preventDefault()
           moveSelected()
           break
+        case 'J': {
+          if (props.selection.type === 'tag') break
+          e.preventDefault()
+          const list = items()
+          const idx = selectedIdx()
+          if (idx < list.length - 1) {
+            const itemId = list[idx].id
+            const afterId = list[idx + 1].id
+            reorderItem(itemId, afterId, list[idx].list_id)
+            setSelectedIdx(idx + 1)
+          }
+          break
+        }
+        case 'K': {
+          if (props.selection.type === 'tag') break
+          e.preventDefault()
+          const list = items()
+          const idx = selectedIdx()
+          if (idx > 0) {
+            const itemId = list[idx].id
+            const afterId = idx >= 2 ? list[idx - 2].id : null
+            reorderItem(itemId, afterId, list[idx].list_id)
+            setSelectedIdx(idx - 1)
+          }
+          break
+        }
       }
     }
     window.addEventListener('keydown', handler)

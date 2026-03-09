@@ -2,7 +2,7 @@ import { Show, createSignal, onMount, onCleanup, createEffect } from 'solid-js'
 import { token, logout } from './store/auth.ts'
 import { contextId, clearContext } from './store/context.ts'
 import { getDoc, onDocChange, resetDailyLists, undo, redo, type CrdtItem } from './store/document.ts'
-import { loadFromStorage, scheduleSave } from './store/persistence.ts'
+import { loadFromStorage, scheduleSave, cancelSave, saveNow, clearLocalData } from './store/persistence.ts'
 import { connectSync, disconnectSync, syncConnected } from './store/sync.ts'
 import { useIsMobile } from './lib/useIsMobile.ts'
 import { LoginScreen } from './components/LoginScreen.tsx'
@@ -12,11 +12,13 @@ import { TodoPane } from './components/TodoPane.tsx'
 import { StatusBar } from './components/StatusBar.tsx'
 import { SearchModal } from './components/SearchModal.tsx'
 import { MoveToListModal } from './components/MoveToListModal.tsx'
+import { HelpModal } from './components/HelpModal.tsx'
 import styles from './App.module.css'
 
 function Main() {
   const [selection, setSelection] = createSignal<SidebarSelection>({ type: 'list', id: '' })
   const [searchOpen, setSearchOpen] = createSignal(false)
+  const [helpOpen, setHelpOpen] = createSignal(false)
   const [moveToListItems, setMoveToListItems] = createSignal<string[] | null>(null)
   const [loaded, setLoaded] = createSignal(false)
   const [activePane, setActivePane] = createSignal<'sidebar' | 'main'>('main')
@@ -38,16 +40,20 @@ function Main() {
     }
     setLoaded(true)
 
-    onDocChange(() => {
+    const unsub = onDocChange(() => {
       scheduleSave()
     })
+    onCleanup(() => unsub())
 
     const t = token()
     const ctx = contextId()
     if (t && ctx) connectSync(t, ctx)
   })
 
-  onCleanup(() => disconnectSync())
+  onCleanup(() => {
+    disconnectSync()
+    cancelSave()
+  })
 
   const allItems = (): CrdtItem[] => {
     const d = getDoc()
@@ -67,9 +73,19 @@ function Main() {
     if (isMobile()) setMobileView('items')
   }
 
-  const handleSwitchContext = () => {
+  const handleSwitchContext = async () => {
+    await saveNow()
     disconnectSync()
     clearContext()
+  }
+
+  const handleResetSync = async () => {
+    if (!confirm('Clear local data and re-sync from server?')) return
+    disconnectSync()
+    await clearLocalData()
+    const t = token()
+    const ctx = contextId()
+    if (t && ctx) connectSync(t, ctx)
   }
 
   createEffect(() => {
@@ -82,9 +98,22 @@ function Main() {
         setSearchOpen(true)
       }
 
+      if (e.key === '?' && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault()
+        setHelpOpen((v) => !v)
+      }
+
       if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey) {
         e.preventDefault()
         setActivePane((p) => p === 'main' ? 'sidebar' : 'main')
+      }
+
+      if (e.key === 'h' && !e.ctrlKey && !e.metaKey) {
+        setActivePane('sidebar')
+      }
+
+      if (e.key === 'l' && !e.ctrlKey && !e.metaKey) {
+        setActivePane('main')
       }
 
       if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
@@ -109,6 +138,9 @@ function Main() {
             </span>
             <span class={syncConnected() ? styles.syncBadge : `${styles.syncBadge} ${styles.syncBadgeOff}`}>
               [{syncConnected() ? 'sync' : 'offline'}]
+            </span>
+            <span class={styles.resetLink} onClick={handleResetSync} title="Clear local data and re-sync from server">
+              reset
             </span>
           </span>
           <button class={styles.logoutBtn} onClick={logout}>logout</button>
@@ -141,6 +173,10 @@ function Main() {
             itemIds={moveToListItems()!}
             onClose={() => setMoveToListItems(null)}
           />
+        </Show>
+
+        <Show when={helpOpen()}>
+          <HelpModal onClose={() => setHelpOpen(false)} />
         </Show>
       </div>
     </Show>

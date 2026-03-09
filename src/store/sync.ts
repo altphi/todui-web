@@ -11,6 +11,7 @@ let backoff = 1000
 const MAX_BACKOFF = 60000
 let currentToken: string | null = null
 let currentContextId: string | null = null
+let unsubDocChange: (() => void) | null = null
 
 function wsUrl(token: string, contextId: string): string {
   const base = serverUrl().replace(/^https:/, 'wss:').replace(/^http:/, 'ws:')
@@ -71,7 +72,8 @@ export function connectSync(token: string, contextId: string) {
   currentToken = token
   currentContextId = contextId
 
-  onDocChange(() => {
+  if (unsubDocChange) unsubDocChange()
+  unsubDocChange = onDocChange(() => {
     sendDoc()
   })
 
@@ -81,6 +83,10 @@ export function connectSync(token: string, contextId: string) {
 export function disconnectSync() {
   currentToken = null
   currentContextId = null
+  if (unsubDocChange) {
+    unsubDocChange()
+    unsubDocChange = null
+  }
   if (reconnectTimer) {
     clearTimeout(reconnectTimer)
     reconnectTimer = null

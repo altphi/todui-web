@@ -48,3 +48,22 @@ body {
   outline: 1px solid var(--accent);
   outline-offset: 1px;
 }
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f5f5f8;
+    --bg-surface: #ffffff;
+    --bg-hover: #e8e8f0;
+    --bg-selected: #dde4f0;
+    --border: #d0d0da;
+    --fg: #2a2a36;
+    --fg-dim: #7a7a8e;
+    --fg-bright: #1a1a26;
+    --accent: #3a6dd6;
+    --accent-dim: #b0c8f0;
+    --green: #3a8a3a;
+    --red: #d43a52;
+    --yellow: #a07030;
+    --cyan: #1a8aaa;
+  }
+}
