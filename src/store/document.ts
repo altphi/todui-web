@@ -10,6 +10,7 @@ export interface CrdtItem {
   time_secs: number
   list_id: string | null
   position: number
+  archived: boolean
 }
 
 export interface CrdtList {
@@ -136,7 +137,7 @@ export function itemsForList(listId: string): CrdtItem[] {
   const d = getDoc()
   if (!d.items) return []
   return Object.values(d.items)
-    .filter((i) => i.list_id === listId)
+    .filter((i) => !i.archived && i.list_id === listId)
     .sort(sortItems)
 }
 
@@ -144,7 +145,7 @@ export function itemsForTag(tag: string): CrdtItem[] {
   const d = getDoc()
   if (!d.items) return []
   return Object.values(d.items)
-    .filter((i) => i.tags?.includes(tag))
+    .filter((i) => !i.archived && i.tags?.includes(tag))
     .sort(sortItems)
 }
 
@@ -152,7 +153,7 @@ export function unassignedItems(): CrdtItem[] {
   const d = getDoc()
   if (!d.items) return []
   return Object.values(d.items)
-    .filter((i) => i.list_id === null || i.list_id === undefined)
+    .filter((i) => !i.archived && (i.list_id === null || i.list_id === undefined))
     .sort(sortItems)
 }
 
@@ -161,7 +162,7 @@ export function allTags(): string[] {
   if (!d.items) return []
   const tagSet = new Set<string>()
   for (const item of Object.values(d.items)) {
-    if (item.tags) item.tags.forEach((t) => tagSet.add(t))
+    if (!item.archived && item.tags) item.tags.forEach((t) => tagSet.add(t))
   }
   return [...tagSet].sort()
 }
@@ -193,6 +194,7 @@ export function addItem(title: string, tags: string[], listId: string | null) {
       id: raw(id), title: raw(title), done: false,
       tags: tags.map(raw) as unknown as string[],
       time_secs: uint(0), list_id: rawOrNull(listId), position: f64(position),
+      archived: false,
     } as unknown as CrdtItem
   })
   return id
@@ -234,26 +236,31 @@ export function toggleItem(id: string) {
 }
 
 export function moveItem(id: string, targetListId: string | null) {
+  moveItems([id], targetListId)
+}
+
+export function moveItems(ids: string[], targetListId: string | null) {
+  const basePos = targetListId ? nextPositionForList(targetListId) : nextPositionUnassigned()
   change((d) => {
-    const item = d.items[id]
-    if (!item) return
-    item.list_id = rawOrNull(targetListId) as unknown as string | null
-    item.position = f64(targetListId
-      ? nextPositionForList(targetListId)
-      : nextPositionUnassigned()) as unknown as number
+    for (let i = 0; i < ids.length; i++) {
+      const item = d.items[ids[i]]
+      if (!item) continue
+      item.list_id = rawOrNull(targetListId) as unknown as string | null
+      item.position = f64(basePos + i) as unknown as number
+    }
   })
 }
 
 export function archiveCompleted(listId: string | null) {
   const plain = getDoc()
-  const toDelete = Object.keys(plain.items).filter((id) => {
+  const toArchive = Object.keys(plain.items).filter((id) => {
     const item = plain.items[id]
-    return item.done && (listId === null ? !item.list_id : item.list_id === listId)
+    return item.done && !item.archived && (listId === null ? !item.list_id : item.list_id === listId)
   })
-  if (toDelete.length === 0) return
+  if (toArchive.length === 0) return
   change((d) => {
-    for (const id of toDelete) {
-      delete d.items[id]
+    for (const id of toArchive) {
+      if (d.items[id]) d.items[id].archived = true
     }
   })
 }
@@ -281,8 +288,33 @@ export function deleteList(id: string) {
   change((d) => {
     delete d.lists[id]
     for (const itemId of Object.keys(d.items)) {
-      if (d.items[itemId].list_id === id) {
+      if (d.items[itemId]?.list_id === id) {
         d.items[itemId].list_id = null
+      }
+    }
+  })
+}
+
+export function reorderList(id: string, afterId: string | null) {
+  const lists = orderedLists()
+  const withoutList = lists.filter((l) => l.id !== id)
+
+  let targetIdx: number
+  if (afterId === null) {
+    targetIdx = 0
+  } else {
+    const afterIdx = withoutList.findIndex((l) => l.id === afterId)
+    targetIdx = afterIdx === -1 ? withoutList.length : afterIdx + 1
+  }
+
+  const moved = lists.find((l) => l.id === id)
+  if (!moved) return
+  withoutList.splice(targetIdx, 0, moved)
+
+  change((d) => {
+    for (let i = 0; i < withoutList.length; i++) {
+      if (d.lists[withoutList[i].id]) {
+        d.lists[withoutList[i].id].position = f64(i) as unknown as number
       }
     }
   })
@@ -295,6 +327,7 @@ export function resetDailyLists() {
 
   change((d) => {
     for (const list of lists) {
+      if (!d.lists[list.id]) continue
       d.lists[list.id].last_reset = raw(today) as unknown as string | null
       for (const item of Object.values(d.items)) {
         if (item.list_id === list.id) {
@@ -319,7 +352,7 @@ function applyTargetState(d: CrdtDocument, target: CrdtDocument) {
         id: raw(id), title: raw(t.title), done: t.done,
         tags: t.tags.map(raw) as unknown as string[],
         time_secs: uint(t.time_secs), list_id: rawOrNull(t.list_id),
-        position: f64(t.position),
+        position: f64(t.position), archived: t.archived ?? false,
       } as unknown as CrdtItem
     } else {
       const cur = d.items[id]
@@ -330,6 +363,7 @@ function applyTargetState(d: CrdtDocument, target: CrdtDocument) {
       cur.time_secs = uint(t.time_secs) as unknown as number
       cur.list_id = rawOrNull(t.list_id) as unknown as string | null
       cur.position = f64(t.position) as unknown as number
+      cur.archived = t.archived ?? false
     }
   }
 
@@ -393,26 +427,36 @@ export function canRedo(): boolean {
 }
 
 export function reorderItem(id: string, afterId: string | null, listId: string | null) {
+  const plain = getDoc()
+  const item = plain.items[id]
+  if (!item) return
+
+  const allInList = Object.values(plain.items)
+    .filter((i) => !i.archived
+      && (listId === null ? !i.list_id : i.list_id === listId))
+    .sort(sortItems)
+
+  const withoutItem = allInList.filter((i) => i.id !== id)
+
+  let targetIdx: number
+  if (afterId === null) {
+    targetIdx = item.done ? withoutItem.findIndex((i) => i.done) : 0
+    if (targetIdx === -1) targetIdx = withoutItem.length
+  } else {
+    const afterIdx = withoutItem.findIndex((i) => i.id === afterId)
+    targetIdx = afterIdx === -1 ? withoutItem.length : afterIdx + 1
+  }
+
+  withoutItem.splice(targetIdx, 0, item)
+
   change((d) => {
-    const item = d.items[id]
-    if (!item) return
-    item.list_id = rawOrNull(listId) as unknown as string | null
-
-    const siblings = Object.values(d.items)
-      .filter((i) => i.id !== id && (listId === null ? !i.list_id : i.list_id === listId))
-      .sort((a, b) => a.position - b.position || a.id.localeCompare(b.id))
-
-    let newPos: number
-    if (afterId === null) {
-      newPos = siblings.length > 0 ? siblings[0].position - 1 : 0
-    } else {
-      const afterIdx = siblings.findIndex((s) => s.id === afterId)
-      if (afterIdx === -1 || afterIdx === siblings.length - 1) {
-        newPos = (siblings[siblings.length - 1]?.position ?? 0) + 1
-      } else {
-        newPos = (siblings[afterIdx].position + siblings[afterIdx + 1].position) / 2
+    for (let i = 0; i < withoutItem.length; i++) {
+      if (d.items[withoutItem[i].id]) {
+        d.items[withoutItem[i].id].position = f64(i) as unknown as number
       }
     }
-    item.position = f64(newPos) as unknown as number
+    if (d.items[id]) {
+      d.items[id].list_id = rawOrNull(listId) as unknown as string | null
+    }
   })
 }

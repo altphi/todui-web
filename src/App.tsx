@@ -58,7 +58,7 @@ function Main() {
   const allItems = (): CrdtItem[] => {
     const d = getDoc()
     if (!d.items) return []
-    return Object.values(d.items)
+    return Object.values(d.items).filter((i) => !i.archived)
   }
 
   const handleSelect = (sel: SidebarSelection) => {
@@ -147,7 +147,7 @@ function Main() {
         </div>
 
         <div class={styles.main} data-mobile-view={isMobile() ? mobileView() : undefined}>
-          <Sidebar selected={selection()} onSelect={handleSelect} isMobile={isMobile()} />
+          <Sidebar selected={selection()} onSelect={handleSelect} active={activePane() === 'sidebar'} isMobile={isMobile()} />
           <TodoPane
             selection={selection()}
             active={activePane() === 'main'}

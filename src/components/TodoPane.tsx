@@ -163,7 +163,7 @@ export function TodoPane(props: TodoPaneProps) {
           e.preventDefault()
           const list = items()
           const idx = selectedIdx()
-          if (idx < list.length - 1) {
+          if (idx < list.length - 1 && list[idx].done === list[idx + 1].done) {
             const itemId = list[idx].id
             const afterId = list[idx + 1].id
             reorderItem(itemId, afterId, list[idx].list_id)
@@ -176,9 +176,9 @@ export function TodoPane(props: TodoPaneProps) {
           e.preventDefault()
           const list = items()
           const idx = selectedIdx()
-          if (idx > 0) {
+          if (idx > 0 && list[idx].done === list[idx - 1].done) {
             const itemId = list[idx].id
-            const afterId = idx >= 2 ? list[idx - 2].id : null
+            const afterId = idx >= 2 && list[idx - 2].done === list[idx].done ? list[idx - 2].id : null
             reorderItem(itemId, afterId, list[idx].list_id)
             setSelectedIdx(idx - 1)
           }
@@ -241,7 +241,12 @@ export function TodoPane(props: TodoPaneProps) {
         <Show when={mobileAdding()}>
           <div class={styles.mobileAddOverlay} onClick={() => setMobileAdding(false)}>
             <div class={styles.mobileAddSheet} onClick={(e: MouseEvent) => e.stopPropagation()}>
-              <AddItemInput listId={listIdForAdd()} ref={(el: HTMLInputElement) => { mobileAddRef = el }} />
+              <AddItemInput
+                listId={listIdForAdd()}
+                mobile
+                onDone={() => setMobileAdding(false)}
+                ref={(el: HTMLInputElement) => { mobileAddRef = el }}
+              />
             </div>
           </div>
         </Show>

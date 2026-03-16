@@ -1,5 +1,5 @@
 import { createSignal, createMemo, For, Show } from 'solid-js'
-import { orderedLists, moveItem } from '../store/document.ts'
+import { orderedLists, moveItems } from '../store/document.ts'
 import styles from './Modal.module.css'
 
 interface MoveToListModalProps {
@@ -19,9 +19,7 @@ export function MoveToListModal(props: MoveToListModalProps) {
   })
 
   const handleMove = (listId: string) => {
-    for (const id of props.itemIds) {
-      moveItem(id, listId)
-    }
+    moveItems(props.itemIds, listId)
     props.onClose()
   }
 

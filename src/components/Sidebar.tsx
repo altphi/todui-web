@@ -1,5 +1,5 @@
-import { For, Show, createSignal } from 'solid-js'
-import { orderedLists, unassignedItems, allTags, addList, renameList, deleteList, type CrdtList } from '../store/document.ts'
+import { For, Show, createSignal, onMount, onCleanup } from 'solid-js'
+import { orderedLists, unassignedItems, allTags, addList, renameList, deleteList, reorderList, type CrdtList } from '../store/document.ts'
 import styles from './Sidebar.module.css'
 
 export type SidebarSelection =
@@ -10,6 +10,7 @@ export type SidebarSelection =
 interface SidebarProps {
   selected: SidebarSelection
   onSelect: (sel: SidebarSelection) => void
+  active?: boolean
   isMobile?: boolean
 }
 
@@ -18,6 +19,79 @@ export function Sidebar(props: SidebarProps) {
   const [renameValue, setRenameValue] = createSignal('')
   const [addingList, setAddingList] = createSignal(false)
   const [newListName, setNewListName] = createSignal('')
+
+  const flatEntries = (): SidebarSelection[] => {
+    const entries: SidebarSelection[] = []
+    for (const list of orderedLists()) entries.push({ type: 'list', id: list.id })
+    entries.push({ type: 'unassigned' })
+    for (const tag of allTags()) entries.push({ type: 'tag', name: tag })
+    return entries
+  }
+
+  const selectedIdx = (): number => {
+    const s = props.selected
+    const entries = flatEntries()
+    return entries.findIndex((e) => {
+      if (e.type !== s.type) return false
+      if (e.type === 'list' && s.type === 'list') return e.id === s.id
+      if (e.type === 'tag' && s.type === 'tag') return e.name === s.name
+      return true
+    })
+  }
+
+  onMount(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (!props.active) return
+      if (props.isMobile) return
+      const target = e.target as HTMLElement
+      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') return
+
+      const entries = flatEntries()
+      const idx = selectedIdx()
+
+      switch (e.key) {
+        case 'j':
+        case 'ArrowDown':
+          e.preventDefault()
+          if (idx < entries.length - 1) props.onSelect(entries[idx + 1])
+          break
+        case 'k':
+        case 'ArrowUp':
+          e.preventDefault()
+          if (idx > 0) props.onSelect(entries[idx - 1])
+          break
+        case 'J': {
+          const sel = props.selected
+          if (sel.type !== 'list') break
+          e.preventDefault()
+          const lists = orderedLists()
+          const listIdx = lists.findIndex((l) => l.id === sel.id)
+          if (listIdx >= 0 && listIdx < lists.length - 1) {
+            reorderList(sel.id, lists[listIdx + 1].id)
+          }
+          break
+        }
+        case 'K': {
+          const sel = props.selected
+          if (sel.type !== 'list') break
+          e.preventDefault()
+          const lists = orderedLists()
+          const listIdx = lists.findIndex((l) => l.id === sel.id)
+          if (listIdx > 0) {
+            const afterId = listIdx >= 2 ? lists[listIdx - 2].id : null
+            reorderList(sel.id, afterId)
+          }
+          break
+        }
+        case 'a':
+          e.preventDefault()
+          setAddingList(true)
+          break
+      }
+    }
+    window.addEventListener('keydown', handler)
+    onCleanup(() => window.removeEventListener('keydown', handler))
+  })
 
   const isSelected = (sel: SidebarSelection) => {
     const s = props.selected

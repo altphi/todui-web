@@ -139,8 +139,9 @@
 
   .mobileAddSheet {
     width: 100%;
-    background: var(--bg-surface);
+    background: var(--bg);
     border-top: 1px solid var(--border);
-    padding: 0.5rem 0;
+    padding: 0.75rem 0;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
   }
 }
